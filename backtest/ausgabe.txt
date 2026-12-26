@@ -1,0 +1,61 @@
+40000 ('2020-03-13 09:00:00+00:00', 1587.13, 1594.13, 1584.55, 1591.64) ('2026-12-24 20:00:00+00:00', 3629.91, 3640.25, 3629.91, 3638.05)
+halten 10k -> 21623 ab 2020-05-01 01:00:00+00:00
+Wechsel 1312 Signale 797 sofort 496
+Alter des Bruchs bei Sofortsignal: Median 32 max 144 >24: 299
+Two Keys                           n= 788 win=39.3% avgW/avgL=1.86 PF=1.21 USD/oz=    1797 10k->  15403 maxDD=23.2% avgR=+0.077 schlechtester=-3.17R
+nur long                           n= 381 win=44.6% avgW/avgL=1.77 PF=1.42 USD/oz=    1681 10k->  18751 maxDD=14.5% avgR=+0.210 schlechtester=-3.17R
+nur short                          n= 407 win=34.4% avgW/avgL=1.95 PF=1.02 USD/oz=     117 10k->   8215 maxDD=41.4% avgR=-0.047 schlechtester=-2.30R
+nur Linie                          n=1292 win=37.5% avgW/avgL=1.79 PF=1.07 USD/oz=    1073 10k->  12906 maxDD=24.8% avgR=+0.026 schlechtester=-3.05R
+fester Stop auf Linie              n= 788 win=37.6% avgW/avgL=1.95 PF=1.17 USD/oz=    1295 10k->  13915 maxDD=24.5% avgR=+0.067 schlechtester=-1.25R
+Kosten 0                           n= 788 win=39.5% avgW/avgL=1.89 PF=1.23 USD/oz=    1994 10k->  16820 maxDD=20.1% avgR=+0.092 schlechtester=-3.14R
+Kosten 0.5                         n= 788 win=38.5% avgW/avgL=1.89 PF=1.18 USD/oz=    1600 10k->  14106 maxDD=27.0% avgR=+0.063 schlechtester=-3.21R
+Kosten 1.0                         n= 788 win=37.8% avgW/avgL=1.86 PF=1.13 USD/oz=    1206 10k->  11830 maxDD=34.1% avgR=+0.035 schlechtester=-3.27R
+2020                               n=  70 win=37.1% avgW/avgL=2.32 PF=1.37 USD/oz=     175 10k->  10888 maxDD= 7.7% avgR=+0.141 schlechtester=-2.30R
+2021                               n= 135 win=31.9% avgW/avgL=1.54 PF=0.72 USD/oz=    -268 10k->   8526 maxDD=17.2% avgR=-0.105 schlechtester=-2.05R
+2022                               n= 117 win=36.8% avgW/avgL=1.76 PF=1.02 USD/oz=      20 10k->  10047 maxDD= 8.8% avgR=+0.041 schlechtester=-2.39R
+2023                               n= 119 win=44.5% avgW/avgL=1.63 PF=1.31 USD/oz=     211 10k->  11115 maxDD= 9.2% avgR=+0.191 schlechtester=-2.01R
+2024                               n= 125 win=39.2% avgW/avgL=1.88 PF=1.21 USD/oz=     205 10k->  10705 maxDD= 8.0% avgR=+0.052 schlechtester=-3.17R
+2025                               n= 116 win=42.2% avgW/avgL=1.63 PF=1.19 USD/oz=     380 10k->  11205 maxDD= 9.2% avgR=+0.125 schlechtester=-2.24R
+2026                               n= 106 win=44.3% avgW/avgL=1.74 PF=1.39 USD/oz=    1074 10k->  12388 maxDD=12.4% avgR=+0.159 schlechtester=-1.78R
+ohne die besten 10:
+ohne Top 10                        n= 778 win=38.6% avgW/avgL=1.56 PF=0.98 USD/oz=    -175 10k->   8887 maxDD=33.2% avgR=+0.013 schlechtester=-3.17R
+ATR 2.5 Swing 8                    n=1331 win=37.3% avgW/avgL=1.86 PF=1.10 USD/oz=    1233 10k->  13302 maxDD=22.2% avgR=+0.057 schlechtester=-4.86R
+ATR 2.5 Swing 12                   n=1239 win=37.2% avgW/avgL=1.95 PF=1.16 USD/oz=    1733 10k->  14691 maxDD=24.5% avgR=+0.069 schlechtester=-4.86R
+ATR 2.5 Swing 16                   n=1209 win=35.8% avgW/avgL=1.92 PF=1.07 USD/oz=     793 10k->  10962 maxDD=30.3% avgR=+0.039 schlechtester=-4.86R
+ATR 3 Swing 8                      n=1070 win=38.4% avgW/avgL=1.82 PF=1.13 USD/oz=    1476 10k->  15554 maxDD=15.0% avgR=+0.061 schlechtester=-3.84R
+ATR 3 Swing 12                     n= 973 win=38.7% avgW/avgL=1.95 PF=1.23 USD/oz=    2225 10k->  18497 maxDD=12.9% avgR=+0.088 schlechtester=-3.84R
+ATR 3 Swing 16                     n= 935 win=37.0% avgW/avgL=1.92 PF=1.13 USD/oz=    1247 10k->  13588 maxDD=22.4% avgR=+0.061 schlechtester=-3.84R
+ATR 3.5 Swing 8                    n= 885 win=38.3% avgW/avgL=1.77 PF=1.10 USD/oz=    1038 10k->  12798 maxDD=22.1% avgR=+0.049 schlechtester=-3.17R
+ATR 3.5 Swing 12                   n= 788 win=39.3% avgW/avgL=1.86 PF=1.21 USD/oz=    1797 10k->  15403 maxDD=23.2% avgR=+0.077 schlechtester=-3.17R
+ATR 3.5 Swing 16                   n= 743 win=37.8% avgW/avgL=1.71 PF=1.04 USD/oz=     373 10k->  10543 maxDD=31.7% avgR=+0.046 schlechtester=-3.17R
+ATR 4 Swing 8                      n= 767 win=37.3% avgW/avgL=1.77 PF=1.05 USD/oz=     555 10k->  12018 maxDD=21.0% avgR=+0.055 schlechtester=-2.70R
+ATR 4 Swing 12                     n= 673 win=37.3% avgW/avgL=1.86 PF=1.11 USD/oz=     927 10k->  12321 maxDD=18.8% avgR=+0.061 schlechtester=-2.70R
+ATR 4 Swing 16                     n= 619 win=35.4% avgW/avgL=1.73 PF=0.95 USD/oz=    -469 10k->   8863 maxDD=26.5% avgR=+0.036 schlechtester=-2.70R
+ATR 4.5 Swing 8                    n= 671 win=38.7% avgW/avgL=1.75 PF=1.11 USD/oz=    1032 10k->  13827 maxDD=17.2% avgR=+0.065 schlechtester=-2.36R
+ATR 4.5 Swing 12                   n= 585 win=39.0% avgW/avgL=1.81 PF=1.16 USD/oz=    1296 10k->  13895 maxDD=13.1% avgR=+0.075 schlechtester=-2.36R
+ATR 4.5 Swing 16                   n= 523 win=36.5% avgW/avgL=1.76 PF=1.01 USD/oz=      84 10k->  10391 maxDD=19.4% avgR=+0.050 schlechtester=-2.36R
+Trades April 2025
+(1, '2025-04-02 04:00:00+00:00', 3133.2, 30.816603363645754, '2025-04-03 12:00:00+00:00', 3121.53)
+(-1, '2025-04-03 13:00:00+00:00', 3095.34, 42.949376088098234, '2025-04-03 17:00:00+00:00', 3128.9)
+(-1, '2025-04-04 11:00:00+00:00', 3084.16, 42.73853410362062, '2025-04-08 13:00:00+00:00', 3008.99)
+(1, '2025-04-09 09:00:00+00:00', 3039.03, 51.98903911593925, '2025-04-17 16:00:00+00:00', 3314.94)
+(1, '2025-04-21 01:00:00+00:00', 3346.01, 43.76248284408439, '2025-04-22 15:00:00+00:00', 3431.37)
+(-1, '2025-04-23 16:00:00+00:00', 3277.71, 82.34581674837318, '2025-04-24 04:00:00+00:00', 3357.38)
+(-1, '2025-04-25 08:00:00+00:00', 3294.27, 57.852785716221206, '2025-04-28 17:00:00+00:00', 3328.55)
+(1, '2025-04-28 19:00:00+00:00', 3336.62, 56.106159313857916, '2025-04-29 16:00:00+00:00', 3306.67)
+Swing 6                            n= 960 win=38.8% avgW/avgL=1.83 PF=1.16 USD/oz=    1749 10k->  15412 maxDD=23.5% avgR=+0.066 schlechtester=-3.17R
+Swing 7                            n= 922 win=38.4% avgW/avgL=1.73 PF=1.08 USD/oz=     885 10k->  12451 maxDD=25.5% avgR=+0.050 schlechtester=-3.17R
+Swing 9                            n= 853 win=37.7% avgW/avgL=1.82 PF=1.10 USD/oz=    1008 10k->  12435 maxDD=20.9% avgR=+0.041 schlechtester=-3.17R
+Swing 10                           n= 825 win=38.7% avgW/avgL=1.83 PF=1.16 USD/oz=    1459 10k->  14234 maxDD=18.3% avgR=+0.060 schlechtester=-3.17R
+Swing 11                           n= 810 win=38.8% avgW/avgL=1.82 PF=1.15 USD/oz=    1396 10k->  13754 maxDD=22.4% avgR=+0.058 schlechtester=-3.17R
+Swing 12                           n= 788 win=39.3% avgW/avgL=1.86 PF=1.21 USD/oz=    1797 10k->  15403 maxDD=23.2% avgR=+0.077 schlechtester=-3.17R
+Swing 13                           n= 772 win=39.5% avgW/avgL=1.89 PF=1.24 USD/oz=    1995 10k->  16102 maxDD=25.5% avgR=+0.085 schlechtester=-3.17R
+Swing 14                           n= 758 win=39.3% avgW/avgL=1.87 PF=1.21 USD/oz=    1790 10k->  15361 maxDD=28.4% avgR=+0.083 schlechtester=-3.17R
+Swing 15                           n= 750 win=39.2% avgW/avgL=1.78 PF=1.15 USD/oz=    1254 10k->  13302 maxDD=31.5% avgR=+0.062 schlechtester=-3.17R
+Swing 18                           n= 719 win=38.7% avgW/avgL=1.70 PF=1.07 USD/oz=     602 10k->  11726 maxDD=27.5% avgR=+0.063 schlechtester=-3.17R
+Swing 20                           n= 713 win=37.7% avgW/avgL=1.73 PF=1.05 USD/oz=     399 10k->  11198 maxDD=26.0% avgR=+0.062 schlechtester=-2.24R
+t-Wert R 1.56 n 788
+t-Wert Prozent 1.4
+laengste Verlustserie 13
+schlechter als -1.05R: 84 von Verlierern 478
+Abschneide-Probe identisch: True 596 596

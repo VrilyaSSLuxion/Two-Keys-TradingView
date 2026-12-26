@@ -1,0 +1,418 @@
+// This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © Power of Trading. Written by Claude Opus 5.6.
+//@version=6
+
+// TWO KEYS + EXIT ALERT
+// Modified version of "Two Keys" by Power of Trading (https://poweroftrading.app), same licence (MPL 2.0).
+// Changes: 1. "Any alert() function call" now also reports the end of a trade, with entry, exit and result in R.
+//          2. If the trade ends and the opposite signal comes on the same candle, both are reported in one alert.
+//          3. A label with the result in R stands where a trade ended, and the exit cross is on by default.
+//          4. Optional "get ready" alert when only the line has turned. Off by default.
+// The rules for the line, the break and the signal are unchanged.
+//
+// Key 1, the line   Follows the trend 3.5 ATR away from the best price since its last turn. It never moves back.
+//                   It turns when a candle closes beyond it: a pale LONG or SHORT arrow. Pale means: get ready.
+// Key 2, the break  A candle closes beyond the last swing high or low: BOS (same way as before) or CHoCH (the other way).
+// The signal        Both keys point the same way: LONG or SHORT in full colour, and an alert.
+// Wrong signals     No break within 24 candles: the arrow stays pale. One key does not open a trade.
+// The way out       The line is the stop. The trade ends when the line turns again.
+//
+// Every signal is decided once, on a closed candle, and is never moved or removed afterwards.
+// An order block that fails is taken off the chart. To see how often that happens, set "Failed blocks to keep, in grey".
+//
+// Alerts: Create alert > Condition "2Keys Exit" > "Any alert() function call". One alert covers entry and exit.
+// This is a tool for learning, not financial advice. Test it on your own market first.
+
+indicator("Two Keys + Exit Alert", "2Keys Exit", overlay = true, max_bars_back = 600, max_lines_count = 500, max_labels_count = 500, max_boxes_count = 500)
+
+// ───────────────────────────── SETTINGS ─────────────────────────────
+
+string G1 = "Key 1: the line"
+string G2 = "Key 2: the break"
+string G3 = "The signal"
+string G4 = "Order blocks"
+string G5 = "What to show"
+string G6 = "Colours"
+string G7 = "Alerts"
+
+float lineAtrs    = input.float(3.5, "Distance of the line, in ATR", minval = 0.5, step = 0.25, group = G1, tooltip = "How far the line stays behind the best price since its last turn. Smaller: more signals and more false ones.")
+int   atrLength   = input.int(14, "ATR length", minval = 1, group = G1)
+int   swingSide   = input.int(12, "Candles on each side of a swing", minval = 2, maxval = 200, group = G2, tooltip = "A swing is only known after this many candles have closed to its right.")
+int   breakWindow = input.int(24, "Candles to wait for the break", minval = 0, group = G3, tooltip = "Counted from the candle on which the line turned. A break that is already there counts at once.")
+float lateRisk    = input.float(1.0, "Too late after this many risks", minval = 0.25, step = 0.25, group = G3, tooltip = "One risk is the distance from the signal to the line. The checklist says TOO LATE once price has run further than this past the signal.")
+
+bool  showBlocks  = input.bool(true, "Show order blocks", group = G4, tooltip = "The last candle against the move, before the move that made the break. An order block alone is never a signal.")
+int   liveBlocks  = input.int(2, "Live blocks on each side", minval = 1, maxval = 10, group = G4, tooltip = "Only the newest ones are drawn. Older ones are taken off the chart.")
+float tallBlock   = input.float(1.5, "Tallest block, in ATR", minval = 0.25, step = 0.25, group = G4, tooltip = "A block from a very tall candle is cut to this height, measured from the side where it fails.")
+int   deadBlocks  = input.int(0, "Failed blocks to keep, in grey", minval = 0, maxval = 200, group = G4, tooltip = "0: a block that fails is taken off the chart. Raise it to see how often blocks fail.")
+
+bool   showList   = input.bool(true, "Checklist", group = G5, inline = "l")
+string listPlace  = input.string("Top right", "", options = ["Top right", "Bottom right", "Top left", "Bottom left"], group = G5, inline = "l")
+bool  showMiddle  = input.bool(true, "Middle line", group = G5, tooltip = "Half way between the line and the best price since its last turn.")
+bool  paintBars   = input.bool(true, "Colour the candles", group = G5, tooltip = "Off: your own candle colours stay as they are.")
+bool  showEnds    = input.bool(true, "Small cross where a trade ends", group = G5)
+bool  showResult  = input.bool(true, "Result in R where a trade ends", group = G5, tooltip = "R is the result divided by the distance from the entry to the line at the signal. Simulated, from close to close, without costs.")
+bool  showMinor   = input.bool(false, "Small breaks (5 candles)", group = G5, tooltip = "Only for the eye. They never open a trade.")
+bool  showEqual   = input.bool(true, "Equal highs and lows", group = G5, tooltip = "Only for the eye. They never open a trade.")
+bool  showStrong  = input.bool(false, "Strong and weak high / low", group = G5, tooltip = "Only for the eye. They never open a trade.")
+
+color cUp      = input.color(#39FF14, "Line and candles: up / down", group = G6, inline = "a")
+color cDown    = input.color(#8A2BE2, "", group = G6, inline = "a")
+color cTagUp   = input.color(#089981, "Breaks, equal highs and lows", group = G6, inline = "b")
+color cTagDown = input.color(#F23645, "", group = G6, inline = "b")
+color cObUp    = input.color(#3179F5, "Order blocks", group = G6, inline = "c")
+color cObDown  = input.color(#F77C80, "", group = G6, inline = "c")
+color cFailed  = input.color(#8A93AD, "Failed block", group = G6)
+color cWait    = input.color(#FFC04A, "Candle still open", group = G6)
+color cWords   = input.color(#FFFFFF, "Words", group = G6)
+color cPanel   = input.color(#11192E, "Checklist background", group = G6)
+
+bool  alertEntry = input.bool(true, "Alert: LONG / SHORT, both keys", group = G7, tooltip = "These switches work for alerts of the type: Any alert() function call. After a change the alert has to be created again.")
+bool  alertExit  = input.bool(true, "Alert: trade over, the line turned", group = G7)
+bool  alertReady = input.bool(false, "Alert: get ready, only one key", group = G7)
+
+// The checklist: tick, cross, and a lighter purple that can be read as a word on a dark ground
+color cYes       = #20C99E
+color cNo        = #FF5461
+color cDownWords = #BA78FF
+
+// ───────────────────────────── KEY 1: THE LINE ─────────────────────────────
+
+float atr = ta.atr(atrLength)
+float gap = lineAtrs * atr
+
+var int   lineDir = 0     // 1 up (line under price), -1 down (line over price), 0 not started
+var float best    = na    // highest high (up) or lowest low (down) since the last turn
+var float trail   = na    // the line
+
+bool  turnedUp   = false
+bool  turnedDown = false
+
+// Is the candle that is still open beyond the line right now? Such an arrow can still vanish.
+bool liveUp   = not barstate.isconfirmed and lineDir == -1 and close > math.min(trail, math.min(best, low) + gap)
+bool liveDown = not barstate.isconfirmed and lineDir == 1 and close < math.max(trail, math.max(best, high) - gap)
+
+if barstate.isconfirmed and not na(atr)
+    if lineDir == 0
+        lineDir := close >= open ? 1 : -1
+        best    := lineDir == 1 ? high : low
+        trail   := best - lineDir * gap
+    else if lineDir == 1
+        best  := math.max(best, high)
+        trail := math.max(trail, best - gap)
+        if close < trail
+            turnedDown := true
+            lineDir    := -1
+            best       := low
+            trail      := low + gap
+    else
+        best  := math.min(best, low)
+        trail := math.min(trail, best + gap)
+        if close > trail
+            turnedUp := true
+            lineDir  := 1
+            best     := high
+            trail    := high - gap
+
+// ───────────────────────────── KEY 2: THE BREAK ─────────────────────────────
+
+// One break per swing. Returns the direction of the last break, and for a break on this candle: +1 / -1,
+// whether it goes against the break before it (CHoCH), its level and the candle of the swing.
+breaks(int side) =>
+    var float highPx  = na
+    var int   highBar = na
+    var float lowPx   = na
+    var int   lowBar  = na
+    var int   dir     = 0
+    int   event   = 0
+    bool  against = false
+    float level   = na
+    int   from    = na
+    float windowTop    = ta.highest(high, 2 * side + 1)
+    float windowBottom = ta.lowest(low, 2 * side + 1)
+    if barstate.isconfirmed
+        if bar_index >= 2 * side
+            if high[side] == windowTop
+                highPx  := high[side]
+                highBar := bar_index - side
+            if low[side] == windowBottom
+                lowPx  := low[side]
+                lowBar := bar_index - side
+        if not na(highPx) and close > highPx
+            event   := 1
+            against := dir == -1
+            level   := highPx
+            from    := highBar
+            dir     := 1
+            highPx  := na
+        else if not na(lowPx) and close < lowPx
+            event   := -1
+            against := dir == 1
+            level   := lowPx
+            from    := lowBar
+            dir     := -1
+            lowPx   := na
+    [dir, event, against, level, from]
+
+[breakDir, breakNow, breakAgainst, breakLevel, breakFrom] = breaks(swingSide)
+[minorDir, minorNow, minorAgainst, minorLevel, minorFrom] = breaks(5)
+
+// ───────────────────────────── THE SIGNAL ─────────────────────────────
+
+var int   turnBar   = na       // candle of the last turn
+var bool  waiting   = false    // the last turn has no signal yet and still has time
+var int   tradeDir  = 0        // 1 long, -1 short, 0 no trade
+var float entryPx   = na       // close of the signal candle
+var float entryRisk = na       // distance from there to the line
+
+bool longSignal  = false
+bool shortSignal = false
+bool tradeEnds   = false
+int   endedDir   = 0        // the trade that ended on this candle: direction, entry, result in R
+float endedEntry = na
+float endedR     = na
+
+if barstate.isconfirmed
+    if turnedUp or turnedDown
+        tradeEnds := tradeDir != 0
+        if tradeEnds
+            endedDir   := tradeDir
+            endedEntry := entryPx
+            endedR     := entryRisk > 0 ? tradeDir * (close - entryPx) / entryRisk : na
+        tradeDir  := 0
+        turnBar   := bar_index
+        waiting   := true
+    if waiting and bar_index - turnBar > breakWindow
+        waiting := false
+    if waiting and breakDir == lineDir
+        longSignal  := lineDir == 1
+        shortSignal := lineDir == -1
+        tradeDir    := lineDir
+        entryPx     := close
+        entryRisk   := math.abs(close - trail)
+        waiting     := false
+
+// ───────────────────────────── DRAWING: THE LINE ─────────────────────────────
+
+// One path: at a turn the line jumps to the other side and takes the other colour. The candles follow it.
+color trendInk = lineDir == 1 ? cUp : cDown
+float middle   = (trail + best) / 2
+
+plot(lineDir != 0 ? trail : na, "Line", trendInk, 4)
+plot(showMiddle and lineDir != 0 ? middle : na, "Middle line", color.new(trendInk, 28), 2, display = display.pane)
+barcolor(paintBars and lineDir != 0 ? trendInk : na, title = "Candles")
+
+// ───────────────────────────── DRAWING: BREAKS ─────────────────────────────
+
+markBreak(int side, bool against, float level, int from, bool isKey) =>
+    bool   up   = side == 1
+    color  tag  = up ? cTagUp : cTagDown
+    line.new(from, level, bar_index, level, color = isKey ? tag : color.new(tag, 30), style = isKey ? line.style_solid : line.style_dashed, width = isKey ? 2 : 1)
+    label.new(math.round(math.avg(from, bar_index)), level, against ? "CHoCH" : "BOS", color = color(na), style = up ? label.style_label_down : label.style_label_up, textcolor = isKey ? tag : color.new(tag, 20), size = isKey ? size.normal : size.small, text_formatting = isKey ? text.format_bold : text.format_none)
+
+if breakNow != 0
+    markBreak(breakNow, breakAgainst, breakLevel, breakFrom, true)
+if showMinor and minorNow != 0 and breakNow == 0
+    markBreak(minorNow, minorAgainst, minorLevel, minorFrom, false)
+
+// ───────────────────────────── DRAWING: ORDER BLOCKS ─────────────────────────────
+
+type Block
+    box   frame
+    float top
+    float bottom
+    int   dir
+
+const int SCAN_MAX = 500    // the search never looks further back than this
+
+// How many candles ago the move that made the break began: the lowest low (break up) or highest high (break down) after the swing.
+moveStart(bool up, int between) =>
+    int start = 1
+    for i = 1 to math.max(1, math.min(between, SCAN_MAX))
+        if up ? low[i] < low[start] : high[i] > high[start]
+            start := i
+    start
+
+// The order block: the last candle against the move, at that point or just before it.
+blockOffset(bool up, int start, int between) =>
+    int found = start
+    for i = start to math.max(start, math.min(between, SCAN_MAX))
+        if up ? close[i] < open[i] : close[i] > open[i]
+            found := i
+            break
+    found
+
+int moveAgo = breakNow == 0 ? na : moveStart(breakNow == 1, bar_index - breakFrom - 1)
+
+var array<Block> live = array.new<Block>()
+var array<box>   dead = array.new<box>()
+
+fail(Block b) =>
+    b.frame.set_extend(extend.none)
+    b.frame.set_right(bar_index)
+    b.frame.set_bgcolor(color.new(cFailed, 93))
+    b.frame.set_border_color(color.new(cFailed, 70))
+    dead.push(b.frame)
+    if dead.size() > deadBlocks
+        box old = dead.shift()
+        old.delete()
+
+if showBlocks and barstate.isconfirmed
+    // a candle closed through a block: it failed
+    if live.size() > 0
+        for i = live.size() - 1 to 0
+            Block b = live.get(i)
+            if b.dir == 1 ? close < b.bottom : close > b.top
+                live.remove(i)
+                fail(b)
+    if breakNow != 0
+        bool  up = breakNow == 1
+        int   k  = blockOffset(up, moveAgo, bar_index - breakFrom - 1)
+        color fillInk = color.new(up ? cObUp : cObDown, 80)
+        float top    = up ? math.min(high[k], low[k] + nz(tallBlock * atr[k], high[k] - low[k])) : high[k]
+        float bottom = up ? low[k] : math.max(low[k], high[k] - nz(tallBlock * atr[k], high[k] - low[k]))
+        live.push(Block.new(box.new(bar_index - k, top, bar_index + 1, bottom, border_color = color(na), extend = extend.right, bgcolor = fillInk), top, bottom, breakNow))
+        // only the newest ones of each side stay live, an older one is simply taken off the chart
+        int count = 0
+        for i = live.size() - 1 to 0
+            Block b = live.get(i)
+            if b.dir == breakNow
+                count += 1
+                if count > liveBlocks
+                    live.remove(i)
+                    b.frame.delete()
+
+// ───────────────────────────── DRAWING: ARROWS ─────────────────────────────
+
+// Outline and question mark: the candle is still open, the arrow can vanish.
+plotchar(liveUp, "LONG? (candle open)", "△", location.belowbar, cWait, text = "LONG ?", textcolor = cWait, size = size.small, display = display.pane)
+plotchar(liveDown, "SHORT? (candle open)", "▽", location.abovebar, cWait, text = "SHORT ?", textcolor = cWait, size = size.small, display = display.pane)
+// Pale: the candle has closed, Key 1 is in, no break yet. If the break never comes this was a false signal.
+bool paleLong  = turnedUp and not longSignal
+bool paleShort = turnedDown and not shortSignal
+plotshape(paleLong, "Pale LONG (one key)", shape.triangleup, location.belowbar, color.new(cUp, 55), size = size.tiny, display = display.pane)
+plotshape(paleShort, "Pale SHORT (one key)", shape.triangledown, location.abovebar, color.new(cDown, 45), size = size.tiny, display = display.pane)
+// Full colour: both keys.
+plotshape(longSignal, "LONG (both keys)", shape.triangleup, location.belowbar, cUp, size = size.small, display = display.pane)
+plotshape(shortSignal, "SHORT (both keys)", shape.triangledown, location.abovebar, cDown, size = size.small, display = display.pane)
+// Small cross: the line has turned, the running trade is over.
+plotshape(showEnds and tradeEnds ? close : na, "Trade over", shape.xcross, location.absolute, color.new(cWords, 20), size = size.tiny, display = display.pane)
+
+// The result stands on the far side of the candle, away from the new arrow.
+if showResult and tradeEnds
+    label.new(bar_index, endedDir == 1 ? low : high, "Exit " + str.tostring(endedR, "+0.0;-0.0") + "R", color = color(na), style = endedDir == 1 ? label.style_label_up : label.style_label_down, textcolor = endedR > 0 ? cYes : cNo, size = size.normal, text_formatting = text.format_bold)
+
+// The words stand beyond the line, so they never cover a candle.
+word(bool up, bool full) =>
+    label.new(bar_index, trail, up ? "LONG" : "SHORT", color = color(na), style = up ? label.style_label_up : label.style_label_down, textcolor = full ? cWords : color.new(cWords, 45), size = full ? size.large : size.normal)
+
+if longSignal or shortSignal
+    word(longSignal, true)
+else if paleLong or paleShort
+    word(paleLong, false)
+
+// ───────────────────────────── ONLY FOR THE EYE ─────────────────────────────
+
+// Equal highs and lows: two swings of 5 candles next to each other at almost the same price.
+float eqHigh = ta.pivothigh(high, 5, 5)
+float eqLow  = ta.pivotlow(low, 5, 5)
+var float lastEqHigh = na
+var int   lastEqHighBar = na
+var float lastEqLow  = na
+var int   lastEqLowBar = na
+if barstate.isconfirmed and not na(eqHigh)
+    if showEqual and not na(lastEqHigh) and math.abs(eqHigh - lastEqHigh) < 0.1 * atr
+        line.new(lastEqHighBar, lastEqHigh, bar_index - 5, eqHigh, color = cTagDown, style = line.style_dotted, width = 2)
+        label.new(math.round(math.avg(lastEqHighBar, bar_index - 5)), math.max(eqHigh, lastEqHigh), "EQH", color = color(na), style = label.style_label_down, textcolor = cTagDown, size = size.small)
+    lastEqHigh    := eqHigh
+    lastEqHighBar := bar_index - 5
+if barstate.isconfirmed and not na(eqLow)
+    if showEqual and not na(lastEqLow) and math.abs(eqLow - lastEqLow) < 0.1 * atr
+        line.new(lastEqLowBar, lastEqLow, bar_index - 5, eqLow, color = cTagUp, style = line.style_dotted, width = 2)
+        label.new(math.round(math.avg(lastEqLowBar, bar_index - 5)), math.min(eqLow, lastEqLow), "EQL", color = color(na), style = label.style_label_up, textcolor = cTagUp, size = size.small)
+    lastEqLow    := eqLow
+    lastEqLowBar := bar_index - 5
+
+// After a break up the strong low is where that move began and the weak high is the best price since. Mirror image after a break down.
+var float topPx  = na
+var int   topBar = na
+var float botPx  = na
+var int   botBar = na
+if barstate.isconfirmed
+    if breakNow == 1
+        botPx  := low[moveAgo]
+        botBar := bar_index - moveAgo
+        topPx  := high
+        topBar := bar_index
+    else if breakNow == -1
+        topPx  := high[moveAgo]
+        topBar := bar_index - moveAgo
+        botPx  := low
+        botBar := bar_index
+    if na(topPx) or high > topPx
+        topPx  := high
+        topBar := bar_index
+    if na(botPx) or low < botPx
+        botPx  := low
+        botBar := bar_index
+var line  topLine = na
+var line  botLine = na
+var label topTag  = na
+var label botTag  = na
+if showStrong and barstate.islast and not na(topPx) and not na(botPx)
+    line.delete(topLine)
+    line.delete(botLine)
+    label.delete(topTag)
+    label.delete(botTag)
+    topLine := line.new(topBar, topPx, bar_index + 12, topPx, color = cTagDown, width = 1)
+    botLine := line.new(botBar, botPx, bar_index + 12, botPx, color = cTagUp, width = 1)
+    topTag  := label.new(bar_index + 12, topPx, breakDir == 1 ? "Weak High" : "Strong High", color = color(na), style = label.style_label_down, textcolor = cTagDown, size = size.small)
+    botTag  := label.new(bar_index + 12, botPx, breakDir == 1 ? "Strong Low" : "Weak Low", color = color(na), style = label.style_label_up, textcolor = cTagUp, size = size.small)
+
+// ───────────────────────────── CHECKLIST ─────────────────────────────
+
+string corner = listPlace == "Top right" ? position.top_right : listPlace == "Bottom right" ? position.bottom_right : listPlace == "Top left" ? position.top_left : position.bottom_left
+var table panel = table.new(corner, 2, 6, bgcolor = color.new(cPanel, 10), border_width = 0, frame_width = 1, frame_color = color.new(cFailed, 45))
+
+if barstate.isfirst and showList
+    table.merge_cells(panel, 0, 5, 1, 5)
+
+row(int r, string name, string mark, color ink) =>
+    table.cell(panel, 0, r, name, text_color = color.new(cWords, 15), text_halign = text.align_left, text_size = size.normal)
+    table.cell(panel, 1, r, mark, text_color = ink, text_halign = text.align_right, text_size = size.normal, text_formatting = text.format_bold)
+
+if showList and barstate.islast and lineDir != 0
+    bool  open_   = liveUp or liveDown
+    int   side    = liveUp ? 1 : liveDown ? -1 : lineDir
+    bool  hasKey2 = open_ ? false : tradeDir != 0
+    bool  late    = tradeDir != 0 and tradeDir * (close - entryPx) > lateRisk * entryRisk
+    int   left    = waiting ? breakWindow - (bar_index - turnBar) : 0
+    color sideInk = side == 1 ? cUp : cDownWords
+    string verdict = open_ ? "WAIT FOR THE CLOSE" : tradeDir != 0 ? (late ? "TOO LATE TO JOIN" : side == 1 ? "BOTH KEYS: LONG" : "BOTH KEYS: SHORT") : waiting ? "ONE KEY: WAIT (" + str.tostring(left) + ")" : "ONE KEY: SKIP"
+    color verdictInk = open_ or waiting ? cWait : tradeDir != 0 and not late ? sideInk : cFailed
+    row(0, "TWO KEYS", side == 1 ? "LONG" : "SHORT", sideInk)
+    row(1, "Candle closed", open_ ? "✖" : "✔", open_ ? cNo : cYes)
+    row(2, "Break", hasKey2 ? "✔" : "✖", hasKey2 ? cYes : cNo)
+    row(3, "Not late", tradeDir == 0 or open_ ? "–" : late ? "✖" : "✔", tradeDir == 0 or open_ ? cFailed : late ? cNo : cYes)
+    row(4, "Stop: the line", tradeDir != 0 ? str.tostring(trail, format.mintick) : "–", tradeDir != 0 ? cWords : cFailed)
+    table.cell(panel, 0, 5, verdict, text_color = verdictInk, text_halign = text.align_center, text_size = size.normal, text_formatting = text.format_bold)
+
+// ───────────────────────────── ALERTS ─────────────────────────────
+
+string where     = syminfo.ticker + " (" + timeframe.period + ")"
+string exitText  = tradeEnds ? "EXIT " + (endedDir == 1 ? "LONG" : "SHORT") + " on " + where + " at " + str.tostring(close, format.mintick) + ", the line turned. Entry was " + str.tostring(endedEntry, format.mintick) + ", result " + str.tostring(endedR, "+0.00;-0.00") + "R" : ""
+string entryText = longSignal or shortSignal ? (longSignal ? "LONG" : "SHORT") + " on " + where + " at " + str.tostring(close, format.mintick) + ", line at " + str.tostring(trail, format.mintick) : ""
+string readyText = paleLong or paleShort ? "GET READY " + (paleLong ? "LONG" : "SHORT") + " on " + where + ", only one key. Do not trade yet" : ""
+
+// One candle, one message: the exit first, then what comes next.
+string message  = alertExit ? exitText : ""
+string nextText = alertEntry and entryText != "" ? entryText : alertReady ? readyText : ""
+if nextText != ""
+    message := message == "" ? nextText : message + " | " + nextText
+if barstate.isconfirmed and message != ""
+    alert("Two Keys: " + message, alert.freq_once_per_bar_close)
+
+alertcondition(longSignal, "LONG, both keys", "Two Keys: LONG on {{ticker}} ({{interval}}) at {{close}}")
+alertcondition(shortSignal, "SHORT, both keys", "Two Keys: SHORT on {{ticker}} ({{interval}}) at {{close}}")
+alertcondition((turnedUp and not longSignal) or (turnedDown and not shortSignal), "Get ready, one key", "Two Keys: the line turned on {{ticker}} ({{interval}}), no break yet. Get ready, do not trade.")
+alertcondition(tradeEnds, "Trade over, the line turned", "Two Keys: the line turned, trade over on {{ticker}} ({{interval}}) at {{close}}")
